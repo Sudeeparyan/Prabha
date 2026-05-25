@@ -1,0 +1,347 @@
+Literature Review - 30 Research Papers
+Dynamic Personalization for AI Assistants: A Comparison between Fine-Tuning with LSTM and Retrieval-Augmented Generation
+
+Jai Prabhas Malluri (24310875)
+MSc in Open Data Practice, National College of Ireland
+Module: Research Practicum (MSCODP1)
+
+This literature review covers 30 research papers related to the key topics of this thesis: retrieval-augmented generation, LSTM and deep learning for NLP, intent classification, transformer models, and AI assistants. Papers are grouped by theme.
+
+=========================================================
+THEME A: Retrieval-Augmented Generation (RAG)
+=========================================================
+
+Paper 1 (Base Paper)
+Title: Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks
+Authors: Lewis, P., Perez, E., Piktus, A., Petroni, F., Karpukhin, V., Goyal, N., Kuttler, H., Lewis, M., Yih, W., Rocktaschel, T. and Riedel, S.
+Year: 2020
+Published in: Advances in Neural Information Processing Systems (NeurIPS), vol. 33, pp. 9459-9474
+Summary: This is the original paper that introduced RAG, combining a dense retriever (DPR) with a pre-trained sequence-to-sequence generator (BART). The key idea is to retrieve relevant documents from an external knowledge store and use them as context when generating answers, rather than relying only on what the model memorised during training. The paper shows that RAG outperforms purely generative models on knowledge-intensive tasks like open-domain question answering. This is the foundation for the RAG pipeline used in this thesis, where FAQ documents are retreved from ChromaDB and passed to Gemini as context before generating a response.
+
+---
+
+Paper 2
+Title: Retrieval-Augmented Generation for Large Language Models: A Survey
+Authors: Gao, Y., Xiong, Y., Gao, X., Jia, K., Pan, J., Bi, Y., Dai, Y., Sun, J., Guo, Q., Wang, M. and Wang, H.
+Year: 2024
+Published in: arXiv preprint arXiv:2312.10997
+Summary: This survey covers the entire evolution of RAG systems, dividing them into three types: Naive RAG (simple retrieve-then-generate), Advanced RAG (with improvements like query rewriting and result reranking), and Modular RAG (where each stage can be swapped or improved independently). The paper also shows that hybrid retrieval combining dense and sparse methods performs better than either alone. This thesis uses a Naive RAG approach which is appropriate for an MSc project and the paper justifies why this is a valid starting point. The survey also highlights that RAG reduces hallucinations compared to standalone language models.
+
+---
+
+Paper 3
+Title: From Local to Global: A Graph RAG Approach to Query-Focused Summarization
+Authors: Edge, D., Trinh, H., Cheng, N., Bradley, J., Chao, A., Mody, A. and Larson, J.
+Year: 2024
+Published in: Technical Report, Microsoft Research, arXiv:2404.16130
+Summary: This paper extends basic RAG by building a knowledge graph from documents and using community detection to support both local and global queries. Local queries retrieve specific facts while global queries summarize whole topics using the graph structure. For personal assistants this is interesting because user knowledge is often relational, but the paper also shows that graph construction is computationally expensive. This thesis chose simpler flat vector-based RAG instead of graph RAG because of hardware constraints, but this paper helps justify why more complex approaches exist and what tradeoffs they involve.
+
+---
+
+Paper 4
+Title: Retrieval Augmentation Reduces Hallucination in Conversation
+Authors: Shuster, K., Poff, S., Chen, M., Kiela, D. and Weston, J.
+Year: 2021
+Published in: Findings of the Association for Computational Linguistics: EMNLP 2021, pp. 3784-3803
+Summary: This paper studies the problem of hallucinations in open-domain conversational agents and shows that adding retrieval significantly reduces the frequency of factually incorrect statements. They tested several retrieval-augmented models on the Wizard of Wikipedia dataset and found that models grounded with retrieved evidence are rated as more informative and more faithful. This directly supports the argument in this thesis that the hybrid RAG system produces more reliable and accurate responses than the AI-only baseline where Gemini answers without any retreved context.
+
+---
+
+Paper 5
+Title: Dense Passage Retrieval for Open-Domain Question Answering
+Authors: Karpukhin, V., Oguz, B., Min, S., Lewis, P., Wu, L., Edunov, S., Chen, D. and Yih, W.
+Year: 2020
+Published in: Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP), pp. 6769-6781
+Summary: DPR introduced the idea of using two separate BERT encoders - one for questions and one for passages - to compute dense vector representations and then retrieve relevant passages using dot product similarity. This was a major improvement over sparse BM25-based retrieval because it captures semantic similarity rather than just keyword overlap. ChromaDB which is used in this thesis internally uses similar dense embedding methods (via Sentence-BERT) to find the most relevant FAQ documents for each user query. DPR is the backbone behind many modern RAG retrieval systems.
+
+---
+
+Paper 6
+Title: REALM: Retrieval-Enhanced Language Model Pre-Training
+Authors: Guu, K., Lee, K., Tung, Z., Pasupat, P. and Chang, M.
+Year: 2020
+Published in: Proceedings of the 37th International Conference on Machine Learning (ICML), pp. 3929-3938
+Summary: REALM is an approach where retrieval is integrated directly into the pretraining process of the language model rather than added as a separate post-hoc step. The model learns to retrieve useful documents at training time and use them to predict masked tokens. This shows that retrieval can improve language understanding from the ground up. While this thesis uses a simpler inference-time retrieval approach rather than training-time retrieval, REALM provides theoretical justification for why grounding language model outputs in retrieved evidence leads to better factual accuracy.
+
+---
+
+Paper 7
+Title: Leveraging Passage Retrieval with Generative Models for Open Domain Question Answering
+Authors: Izacard, G. and Grave, E.
+Year: 2021
+Published in: Proceedings of the 16th Conference of the European Chapter of the ACL (EACL), pp. 874-880
+Summary: This paper introduced Fusion-in-Decoder (FiD), where multiple retrieved passages are encoded independently but then fused together in the decoder when generating the final answer. This allows the model to consider many retrieved documents simultaneously without overwhelming the encoder with a very long input. FiD significantly outperformed previous RAG methods on Natural Questions and TriviaQA. This approach is more sophisticated than what is implemented in this thesis but it shows where simple RAG can be extended - a point useful for the limitations and future work sections of the thesis.
+
+---
+
+Paper 8
+Title: Lost in the Middle: How Language Models Use Long Contexts
+Authors: Liu, N. F., Lin, K., Hewitt, J., Paranjape, A., Bevilacqua, M., Petroni, F. and Liang, P.
+Year: 2023
+Published in: Transactions of the Association for Computational Linguistics, vol. 12, pp. 157-173
+Summary: This important paper shows that large language models perform much worse when the relevant information is placed in the middle of a long context rather than at the beginning or the end. This is called the "lost in the middle" problem and is a key weakness of simply stuffing all documents into a prompt. This directly justifies why RAG with selective retrieval is better than prompt injection, which is an argument explicitly made in this thesis. By retreving only the top 3 most relevant FAQ documents instead of all 15, the system avoids this problem.
+
+---
+
+Paper 9
+Title: Crafting Personalized Agents through Retrieval-Augmented Generation on Editable Memory Graphs
+Authors: Wang, Z., Li, Z., Jiang, Z., Tu, D. and Shi, W.
+Year: 2024
+Published in: Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing (EMNLP), pp. 4891-4906
+Summary: This paper builds a personal knowledge graph and uses RAG to insert, delete, and update personal facts for a personalized assistant. The approach supports dynamic updates to personal knowledge without retraining the model. While it achieves good results the graph-based approach adds considerable engineering complexity. This thesis was motivated partly as a simpler alternative to this kind of system, using flat ChromaDB vector storage instead of a graph, which is a practical trade-off for an MSc project with limited hardware resources.
+
+---
+
+Paper 10
+Title: Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection
+Authors: Asai, A., Wu, Z., Wang, Y., Sil, A. and Hajishirzi, H.
+Year: 2023
+Published in: Proceedings of the 12th International Conference on Learning Representations (ICLR 2024)
+Summary: Self-RAG trains a language model to decide when to retrieve (not all questions need retrieval), how to use retrieved passages (critique tokens like "Relevant" or "Not Relevant"), and whether the generated output is supported by evidence. This adaptive retrieval approach reduces unnecessary API calls and improves output quality. While this thesis uses simple always-on retrieval, Self-RAG shows a direction for future improvement where the system could intelligently decide when to consult the knowledge base and when to answer from general knowledge.
+
+---
+
+=========================================================
+THEME B: LSTM and Deep Learning for NLP
+=========================================================
+
+Paper 11
+Title: Long Short-Term Memory
+Authors: Hochreiter, S. and Schmidhuber, J.
+Year: 1997
+Published in: Neural Computation, vol. 9, no. 8, pp. 1735-1780
+Summary: This is the original paper introducing LSTM networks. The authors addressed the vanishing gradient problem in standard recurrent neural networks by introducing a cell state with three learnable gates: an input gate, a forget gate, and an output gate. These gates control how information flows through the network over time, allowing it to retain relevant information over long sequences. LSTM is the core deep learning model used for intent classification in this thesis. The paper is one of the most cited works in deep learning history and provides the technical foundation for understanding why LSTM outperforms simpler models on sequential text classification tasks.
+
+---
+
+Paper 12
+Title: Learning Phrase Representations using RNN Encoder-Decoder for Statistical Machine Translation
+Authors: Cho, K., van Merrienboer, B., Gulcehre, C., Bahdanau, D., Bougares, F., Schwenk, H. and Bengio, Y.
+Year: 2014
+Published in: Proceedings of the 2014 Conference on Empirical Methods in Natural Language Processing (EMNLP), pp. 1724-1734
+Summary: This paper introduced the Gated Recurrent Unit (GRU) as a simpler alternative to LSTM. GRU combines the forget and input gates into a single update gate and merges the cell state and hidden state, resulting in fewer parameters and faster training while achieving comparable performance. This thesis implements a GRU model alongside LSTM to compare their performance on Banking77 intent classification. The paper justifies including GRU as a second deep learning baseline and helps explain why GRU may train faster but with slightly different accuracy than LSTM.
+
+---
+
+Paper 13
+Title: Universal Language Model Fine-Tuning for Text Classification
+Authors: Howard, J. and Ruder, S.
+Year: 2018
+Published in: Proceedings of the 56th Annual Meeting of the Association for Computational Linguistics (ACL), pp. 328-339
+Summary: ULMFiT showed that language models pretrained on large general corpora can be effectively fine-tuned for downstream NLP tasks including text classification. They introduced techniques like discriminative fine-tuning (different learning rates per layer) and progressive unfreezing (unfreeze layers gradually during fine-tuning) to prevent catastrophic forgetting. This paper motivated the LSTM fine-tuning approach in this thesis, where a task-specific LSTM is trained on the Banking77 classification task. It also provides theoretical context for why fine-tuning as a concept works and what its limitations are compared to RAG.
+
+---
+
+Paper 14
+Title: Convolutional Neural Networks for Sentence Classification
+Authors: Kim, Y.
+Year: 2014
+Published in: Proceedings of the 2014 Conference on Empirical Methods in Natural Language Processing (EMNLP), pp. 1746-1751
+Summary: This paper showed that a simple CNN architecture with multiple filter sizes applied to word embeddings can achieve strong results on sentence classification tasks including sentiment analysis and question classification. It demonstrated that deep learning applied directly to raw text (through embeddings) can outperform feature-engineering approaches. While this thesis uses LSTM and GRU rather than CNN, Kim's work established that neural networks for text classification are practical and effective, and is often cited as a benchmark for comparing text classification methods.
+
+---
+
+Paper 15
+Title: Framewise Phoneme Classification with Bidirectional LSTM and Other Neural Network Architectures
+Authors: Graves, A. and Schmidhuber, J.
+Year: 2005
+Published in: Neural Networks, vol. 18, no. 5-6, pp. 602-610
+Summary: This paper extended LSTM to process sequences in both forward and backward directions simultaneously using a bidirectional architecture. By reading the sequence from both ends the model has access to both past and future context at every time step. Bidirectional LSTM has become standard in many NLP tasks. While this thesis uses a simpler unidirectional LSTM, understanding bidirectional LSTM is important for future improvements, and the paper shows that architectural choices significantly affect accuracy on sequential classification tasks.
+
+---
+
+Paper 16
+Title: Dropout: A Simple Way to Prevent Neural Networks from Overfitting
+Authors: Srivastava, N., Hinton, G., Krizhevsky, A., Sutskever, I. and Salakhutdinov, R.
+Year: 2014
+Published in: Journal of Machine Learning Research (JMLR), vol. 15, no. 1, pp. 1929-1958
+Summary: This paper introduced dropout regularization, where random units in a neural network are randomly dropped (set to zero) during each training step. This prevents co-adaptation of features and acts as an implicit ensemble of many different network architectures. Both the LSTM and GRU models in this thesis use dropout layers (with rate 0.3) to prevent overfitting on the Banking77 training data. The paper provides the theoretical justification for why dropout is used and what dropout rate values are typically effective.
+
+---
+
+=========================================================
+THEME C: Transformer Models and Pre-trained Representations
+=========================================================
+
+Paper 17
+Title: Attention Is All You Need
+Authors: Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, L. and Polosukhin, I.
+Year: 2017
+Published in: Advances in Neural Information Processing Systems (NeurIPS), vol. 30, pp. 5998-6008
+Summary: This landmark paper introduced the Transformer architecture which uses only attention mechanisms (multi-head self-attention and positional encoding) without any recurrent connections. Transformers can be parallelized during training much more efficiently than LSTMs and have become the basis for almost all state-of-the-art NLP models. Understanding the Transformer is important for this thesis because Gemini (used in the RAG pipeline) is a large Transformer-based language model. The paper also provides context for why LSTM is used as a lightweight alternative to a full Transformer for the classification component.
+
+---
+
+Paper 18
+Title: BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding
+Authors: Devlin, J., Chang, M., Lee, K. and Toutanova, K.
+Year: 2019
+Published in: Proceedings of the 2019 Conference of the North American Chapter of the ACL (NAACL-HLT), pp. 4171-4186
+Summary: BERT introduced bidirectional pre-training of Transformers using masked language modeling and next sentence prediction objectives. Fine-tuned BERT models set new records across a wide range of NLP benchmarks including text classification, question answering, and named entity recognition. BERT could also be applied to intent classification on Banking77 and would likely outperform LSTM, but it requires GPU training and more memory. This thesis chose LSTM as a computationally cheaper alternative and BERT serves as a ceiling model to compare against in future work.
+
+---
+
+Paper 19
+Title: Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks
+Authors: Reimers, N. and Gurevych, I.
+Year: 2019
+Published in: Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing (EMNLP), pp. 3982-3992
+Summary: Sentence-BERT adapted BERT to produce fixed-size sentence embeddings by using a Siamese network structure with a pooling layer. The resulting embeddings can be compared using cosine similarity or Euclidean distance, making them suitable for semantic search and retrieval. ChromaDB used in this thesis relies on Sentence-BERT models internally to encode both the FAQ documents and the incoming user queries into vector representations before performing similarity search. This paper justifies why the FAQ retrieval step in the RAG pipeline works well even for semantically similar but differently worded questions.
+
+---
+
+Paper 20
+Title: Language Models are Few-Shot Learners
+Authors: Brown, T., Mann, B., Ryder, N., Subbiah, M., Kaplan, J., Dhariwal, P., Neelakantan, A., Shyam, P., Sastry, G., Askell, A. and others
+Year: 2020
+Published in: Advances in Neural Information Processing Systems (NeurIPS), vol. 33, pp. 1877-1901
+Summary: GPT-3 showed that a very large language model (175 billion parameters) can perform many tasks in a few-shot or even zero-shot manner, just by providing examples in the prompt. This demonstrated the power of large pre-trained language models and motivated the use of instruction-following models like Gemini as the generation component in this thesis. The paper also raised concerns about hallucinations and factual errors in large language models, which directly motivated using RAG as a grounding mechanism rather than relying purely on the model's parametric knowledge.
+
+---
+
+=========================================================
+THEME D: Intent Classification and Machine Learning for NLP
+=========================================================
+
+Paper 21
+Title: Efficient Intent Detection with Dual Sentence Encoders
+Authors: Casanueva, I., Temcinas, T., Gerz, D., Henderson, M. and Vulic, I.
+Year: 2020
+Published in: Proceedings of the 2nd Workshop on NLP for Conversational AI (NLP4ConvAI), pp. 38-45
+Summary: This paper released the Banking77 dataset used in this thesis, along with baseline results using dual sentence encoders. Banking77 contains 13,083 customer service utterances across 77 intents, all from a banking domain. It is one of the most widely used benchmarks for intent detection because of its fine-grained intent structure and challenging similar intents. Using this dataset allows results in this thesis to be compared with published baselines and shows that the experimental setup follows established research practices.
+
+---
+
+Paper 22
+Title: Text Categorization with Support Vector Machines: Learning with Many Relevant Features
+Authors: Joachims, T.
+Year: 1998
+Published in: Proceedings of the 10th European Conference on Machine Learning (ECML), Lecture Notes in Computer Science, vol. 1398, pp. 137-142
+Summary: This paper showed that Support Vector Machines are highly effective for text categorization tasks, achieving better performance than rule-based systems and standard machine learning methods available at the time. The key insight is that text is high-dimensional (due to many features from vocabulary) and SVMs handle high-dimensional spaces well. While this thesis uses Logistic Regression rather than SVM, both are linear classifiers and Joachims' work established that linear models with good feature representations are strong baselines for text classification tasks.
+
+---
+
+Paper 23
+Title: Random Forests
+Authors: Breiman, L.
+Year: 2001
+Published in: Machine Learning, vol. 45, no. 1, pp. 5-32
+Summary: Breiman introduced Random Forests as an ensemble of decision trees where each tree is trained on a random subset of the training data and features. The final prediction is the majority vote across all trees. Random Forests are robust to overfitting and work well on many classification tasks without extensive hyperparameter tuning. In this thesis Random Forest is one of the three traditional ML baselines for intent classification. Its performance compared to Logistic Regression and Naive Bayes shows the relative strength of ensemble methods among classical ML approaches.
+
+---
+
+Paper 24
+Title: Distributed Representations of Words and Phrases and their Compositionality
+Authors: Mikolov, T., Sutskever, I., Chen, K., Corrado, G. and Dean, J.
+Year: 2013
+Published in: Advances in Neural Information Processing Systems (NIPS), vol. 26, pp. 3111-3119
+Summary: This paper introduced Word2Vec skip-gram model for learning distributed word representations from large text corpora. Words with similar meanings are placed close together in the vector space, capturing semantic relationships. Word embeddings from this work (and later GloVe and BERT) became the foundation for most modern NLP systems. The LSTM and GRU models in this thesis use learnable embedding layers that are conceptually similar to Word2Vec but trained end-to-end on the Banking77 task rather than on a large external corpus.
+
+---
+
+Paper 25
+Title: GloVe: Global Vectors for Word Representation
+Authors: Pennington, J., Socher, R. and Manning, C.
+Year: 2014
+Published in: Proceedings of the 2014 Conference on Empirical Methods in Natural Language Processing (EMNLP), pp. 1532-1543
+Summary: GloVe improved on Word2Vec by combining global matrix factorization with local context window methods to produce word vectors that capture both local and global corpus statistics. GloVe vectors trained on Wikipedia and CommonCrawl are widely used as initializations for NLP model embedding layers. While this thesis trains embedding layers from scratch due to dataset size, using pretrained GloVe embeddings is a potential improvement that could help the LSTM and GRU models achieve better accuracy with less training data.
+
+---
+
+=========================================================
+THEME E: AI Assistants, Chatbots, and Research Methodology
+=========================================================
+
+Paper 26
+Title: An Overview of Chatbot Technology
+Authors: Adamopoulou, E. and Moussiades, L.
+Year: 2020
+Published in: Artificial Intelligence Applications and Innovations (AIAI 2020), IFIP Advances in Information and Communication Technology, vol. 584, Springer, pp. 373-383
+Summary: This paper provides a good overview of the different types of chatbot systems, from simple rule-based systems to retrieval-based systems to generative systems. It covers the history of chatbots from ELIZA in the 1960s to modern transformer-based conversational agents, and discusses challenges like understanding user intent, handling out-of-scope queries, and maintaining conversational context. This paper provides important background context for this thesis project and helps explain why intent classification and RAG are both needed as components in a modern banking chatbot system.
+
+---
+
+Paper 27
+Title: MemGPT: Towards LLMs as Operating Systems
+Authors: Packer, C., Fang, V., Patil, S. G., Lin, K., Wooders, S. and Gonzalez, J. E.
+Year: 2024
+Published in: Proceedings of the 12th International Conference on Learning Representations (ICLR 2024)
+Summary: MemGPT treats the context window of a large language model like the main memory (RAM) of a computer and builds a memory hierarchy that can move information between fast context memory and slower external storage. This allows the LLM to handle conversations that are much longer than the context window and to maintain personalized long-term memory. This paper is relevant because it addresses a core limitation of LLMs for personalized assistants - that they forget everything once the context is full. This thesis takes a simpler approach using RAG with a static knowledge base, but MemGPT shows where more advanced personalization architectures are heading.
+
+---
+
+Paper 28
+Title: Overcoming Catastrophic Forgetting in Neural Networks
+Authors: Kirkpatrick, J., Pascanu, R., Rabinowitz, N., Veness, J., Desjardins, G., Rusu, A. A., Milan, K., Quan, J., Ramalho, T., Grabska-Barwinska, A., Hassabis, D., Clopath, C., Kumaran, D. and Hadsell, R.
+Year: 2017
+Published in: Proceedings of the National Academy of Sciences, vol. 114, no. 13, pp. 3521-3526
+Summary: This paper identified and addressed catastrophic forgetting, where a neural network loses previously learned knowledge when it is fine-tuned on new tasks or data. The authors proposed Elastic Weight Consolidation (EWC) which adds a regularization term that prevents important weights from changing too much during fine-tuning. For this thesis, catastrophic forgetting is a key motivation for choosing RAG over full fine-tuning - updating a fine-tuned model with new banking knowledge would risk degrading performance on previously learned tasks, whereas RAG just requires updating the ChromaDB vector store.
+
+---
+
+Paper 29
+Title: CRISP-DM: Towards a Standard Process Model for Data Mining
+Authors: Wirth, R. and Hipp, J.
+Year: 2000
+Published in: Proceedings of the 4th International Conference on the Practical Applications of Knowledge Discovery and Data Mining (PKDD), pp. 29-39
+Summary: CRISP-DM (Cross Industry Standard Process for Data Mining) defines a six-phase methodology for data mining projects: business understanding, data understanding, data preparation, modelling, evaluation, and deployment. It has become the most widely used methodology for applied machine learning and data science projects. This thesis explicitly follows CRISP-DM as its research methodology, starting with the business need for personalised AI assistants, preparing the Banking77 dataset, training and evaluating classification and RAG models, and discussing deployment considerations. Using CRISP-DM ensures the research follows an accepted academic and industry standard.
+
+---
+
+Paper 30
+Title: Billion-Scale Similarity Search with GPUs
+Authors: Johnson, J., Douze, M. and Jegou, H.
+Year: 2019
+Published in: IEEE Transactions on Big Data, vol. 7, no. 3, pp. 535-547
+Summary: This paper introduced FAISS (Facebook AI Similarity Search), a library for efficiently searching large collections of dense vectors using approximate nearest neighbor algorithms. FAISS can handle billion-scale vector databases and is the technology behind many production RAG systems. ChromaDB which is used in this thesis relies on similar approximate nearest neighbor search principles to retrieve the most similar FAQ documents for each query. Understanding FAISS helps explain how the vector search in the RAG pipeline scales - if the knowledge base grew from 15 FAQ documents to millions of entries, the core retrieval approach would still work efficiently.
+
+---
+
+=========================================================
+Summary Table of Papers by Theme
+=========================================================
+
+Theme A - RAG and Retrieval (10 papers):
+  1. Lewis et al. (2020) - Original RAG (base paper)
+  2. Gao et al. (2024) - RAG survey
+  3. Edge et al. (2024) - Graph RAG
+  4. Shuster et al. (2021) - RAG reduces hallucination
+  5. Karpukhin et al. (2020) - Dense Passage Retrieval
+  6. Guu et al. (2020) - REALM
+  7. Izacard and Grave (2021) - Fusion-in-Decoder
+  8. Liu et al. (2023) - Lost in the Middle
+  9. Wang et al. (2024) - Personal knowledge graphs
+  10. Asai et al. (2023) - Self-RAG
+
+Theme B - LSTM and Deep Learning (6 papers):
+  11. Hochreiter and Schmidhuber (1997) - LSTM
+  12. Cho et al. (2014) - GRU
+  13. Howard and Ruder (2018) - ULMFiT
+  14. Kim (2014) - CNN text classification
+  15. Graves and Schmidhuber (2005) - Bidirectional LSTM
+  16. Srivastava et al. (2014) - Dropout
+
+Theme C - Transformers and Pre-trained Models (4 papers):
+  17. Vaswani et al. (2017) - Attention is All You Need
+  18. Devlin et al. (2019) - BERT
+  19. Reimers and Gurevych (2019) - Sentence-BERT
+  20. Brown et al. (2020) - GPT-3
+
+Theme D - Intent Classification and ML (5 papers):
+  21. Casanueva et al. (2020) - Banking77
+  22. Joachims (1998) - SVM text categorisation
+  23. Breiman (2001) - Random Forests
+  24. Mikolov et al. (2013) - Word2Vec
+  25. Pennington et al. (2014) - GloVe
+
+Theme E - AI Assistants, Chatbots, and Research Methods (5 papers):
+  26. Adamopoulou and Moussiades (2020) - Chatbot overview
+  27. Packer et al. (2024) - MemGPT
+  28. Kirkpatrick et al. (2017) - Catastrophic forgetting
+  29. Wirth and Hipp (2000) - CRISP-DM
+  30. Johnson et al. (2019) - FAISS
+
+=========================================================
+End of Literature Review
+Total papers reviewed: 30
+=========================================================
