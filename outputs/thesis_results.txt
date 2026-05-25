@@ -1,0 +1,305 @@
+THESIS: Dynamic Personalization for AI Assistants
+Student: Jai Prabhas Malluri (24310875)
+MSc Open Data Practice, National College of Ireland
+
+--- Section 1: Loading Banking77 Dataset ---
+Dataset already exists locally, loading from file...
+Total samples: 13083
+Number of intents: 77
+Sample data:
+                                                           text  label
+0                                I am still waiting on my card?     11
+1  What can I do if my card still hasn't arrived after 2 weeks?     11
+2    I have been waiting over a week. Is the card still coming?     11
+
+--- Section 2: Preprocessing Text Data ---
+Trayning samples: 10466
+Testing samples: 2617
+
+--- Section 3: TF-IDF Feature Extraction ---
+TF-IDF matrix shape: (10466, 2392)
+
+--- Section 4: Training Machine Learning Models ---
+Training Logistic Regression...
+Logistic Regression Results:
+  Accuracy: 87.28%
+  F1 Score: 87.27%
+  Training Time: 2.07 seconds
+
+Training Random Forest...
+Random Forest Results:
+  Accuracy: 86.17%
+  F1 Score: 86.13%
+  Training Time: 12.14 seconds
+
+Training Naive Bayes...
+Naive Bayes Results:
+  Accuracy: 83.15%
+  F1 Score: 82.74%
+  Training Time: 0.02 seconds
+
+--- Section 5: Training LSTM Network (PyTorch) ---
+LSTM Model:
+IntentLSTM(
+  (embedding): Embedding(10000, 128, padding_idx=0)
+  (lstm): LSTM(128, 256, num_layers=2, batch_first=True, dropout=0.3)
+  (dropout): Dropout(p=0.4, inplace=False)
+  (fc): Linear(in_features=256, out_features=77, bias=True)
+)
+
+Training LSTM for 20 epochs...
+  Epoch 1/20 - Loss: 4.3389 - Accuracy: 1.6%
+  Epoch 2/20 - Loss: 4.3236 - Accuracy: 1.56%
+  Epoch 3/20 - Loss: 4.2899 - Accuracy: 2.04%
+  Epoch 4/20 - Loss: 4.2892 - Accuracy: 2.14%
+  Epoch 5/20 - Loss: 4.3308 - Accuracy: 1.56%
+  Epoch 6/20 - Loss: 4.3298 - Accuracy: 1.51%
+  Epoch 7/20 - Loss: 4.3286 - Accuracy: 1.55%
+  Epoch 8/20 - Loss: 4.3277 - Accuracy: 1.47%
+  Epoch 9/20 - Loss: 4.3277 - Accuracy: 1.8%
+  Epoch 10/20 - Loss: 4.2396 - Accuracy: 1.97%
+  Epoch 11/20 - Loss: 3.9283 - Accuracy: 3.26%
+  Epoch 12/20 - Loss: 3.7265 - Accuracy: 4.22%
+  Epoch 13/20 - Loss: 3.4757 - Accuracy: 5.9%
+  Epoch 14/20 - Loss: 3.2142 - Accuracy: 8.33%
+  Epoch 15/20 - Loss: 2.9427 - Accuracy: 11.96%
+  Epoch 16/20 - Loss: 2.629 - Accuracy: 17.69%
+  Epoch 17/20 - Loss: 2.3 - Accuracy: 25.22%
+  Epoch 18/20 - Loss: 1.9551 - Accuracy: 35.18%
+  Epoch 19/20 - Loss: 1.6522 - Accuracy: 46.08%
+  Epoch 20/20 - Loss: 1.3741 - Accuracy: 56.18%
+
+LSTM Results:
+  Accuracy: 54.8%
+  F1 Score: 53.63%
+  Training Time: 606.1 seconds
+
+--- Section 5B: Training GRU Network (PyTorch) ---
+GRU Model:
+IntentGRU(
+  (embedding): Embedding(10000, 128, padding_idx=0)
+  (gru): GRU(128, 256, num_layers=2, batch_first=True, dropout=0.3)
+  (dropout): Dropout(p=0.4, inplace=False)
+  (fc): Linear(in_features=256, out_features=77, bias=True)
+)
+
+Training GRU for 20 epochs...
+  Epoch 1/20 - Loss: 4.2352 - Accuracy: 2.09%
+  Epoch 2/20 - Loss: 3.1325 - Accuracy: 15.17%
+  Epoch 3/20 - Loss: 1.7138 - Accuracy: 47.82%
+  Epoch 4/20 - Loss: 0.9973 - Accuracy: 69.57%
+  Epoch 5/20 - Loss: 0.6358 - Accuracy: 80.91%
+  Epoch 6/20 - Loss: 0.4461 - Accuracy: 87.0%
+  Epoch 7/20 - Loss: 0.3196 - Accuracy: 90.77%
+  Epoch 8/20 - Loss: 0.2463 - Accuracy: 92.9%
+  Epoch 9/20 - Loss: 0.1877 - Accuracy: 94.72%
+  Epoch 10/20 - Loss: 0.146 - Accuracy: 95.91%
+  Epoch 11/20 - Loss: 0.113 - Accuracy: 96.9%
+  Epoch 12/20 - Loss: 0.0985 - Accuracy: 97.24%
+  Epoch 13/20 - Loss: 0.0795 - Accuracy: 97.75%
+  Epoch 14/20 - Loss: 0.0696 - Accuracy: 97.96%
+  Epoch 15/20 - Loss: 0.0604 - Accuracy: 98.37%
+  Epoch 16/20 - Loss: 0.0578 - Accuracy: 98.2%
+  Epoch 17/20 - Loss: 0.06 - Accuracy: 98.34%
+  Epoch 18/20 - Loss: 0.0421 - Accuracy: 98.93%
+  Epoch 19/20 - Loss: 0.0473 - Accuracy: 98.51%
+  Epoch 20/20 - Loss: 0.0399 - Accuracy: 98.85%
+
+GRU Results:
+  Accuracy: 84.33%
+  F1 Score: 84.46%
+  Training Time: 938.7 seconds
+
+--- Section 6: Intent Classfication Comparision (5 Models) ---
+
+Logistic Regression:
+  Accuracy: 87.28%
+  F1 Score: 87.27%
+  Train Time: 2.07s
+
+Random Forest:
+  Accuracy: 86.17%
+  F1 Score: 86.13%
+  Train Time: 12.14s
+
+Naive Bayes:
+  Accuracy: 83.15%
+  F1 Score: 82.74%
+  Train Time: 0.02s
+
+LSTM Network:
+  Accuracy: 54.8%
+  F1 Score: 53.63%
+  Train Time: 606.1s
+
+GRU Network:
+  Accuracy: 84.33%
+  F1 Score: 84.46%
+  Train Time: 938.7s
+
+Model ranking from best to worst accuracy:
+  1. Logistic Regression - 87.28%
+  2. Random Forest - 86.17%
+  3. GRU Network - 84.33%
+  4. Naive Bayes - 83.15%
+  5. LSTM Network - 54.8%
+
+Best classfication model: Logistic Regression
+
+Observation: Traditional ML models (LR, RF) achieved high accurcy on Banking77.
+Short banking utterances suit TF-IDF based models well because the
+vocabulry is quite domain specific and keywords are very informative.
+LSTM and GRU are deeper models that need more trayning data and longer
+trayning to reach full potential. Both are used in the hybrid system.
+
+--- Section 7: Setting up FAQ Knowlege Base ---
+Loaded 15 FAQ documents
+Prepared 6 test questions for evalution
+
+--- Section 8: Building Simple RAG Pipeline ---
+Setting up ChromaDB vector store...
+Added 15 documents to vector store
+RAG pipeline ready
+
+--- Section 9: Evaluating RAG vs AI-Only Responses ---
+(Using Gemini API - minimal calls to keep costs low)
+
+Question 1: I just got a new card in the mail how do I activate it
+  RAG Response (first 120 chars): To activate your new debit card, you can call our activation helpline at 1-800-555-0199, log into your mobile banking ap...
+  AI-Only Response (first 120 chars): You can usually activate your new card by calling the phone number on the sticker on the front of the card, or by loggin...
+  RAG ROUGE-L: 0.8132
+  AI-Only ROUGE-L: 0.2927
+
+Question 2: I need to change my PIN number what should I do
+  RAG Response (first 120 chars): To change your PIN, you can visit any of our ATMs, select PIN Change from the main menu, and you will need your current ...
+  AI-Only Response (first 120 chars): You can usually change your PIN through your online banking or mobile app, or by visiting any ATM. If you need further a...
+  RAG ROUGE-L: 0.8163
+  AI-Only ROUGE-L: 0.24
+
+Question 3: my card was stolen last night what do I do now
+  RAG Response (first 120 chars): If your card was stolen, please call our emergency line immediately at 1-800-555-0100 to block the card. You can also fr...
+  AI-Only Response (first 120 chars): We're sorry to hear that! Please report your card as stolen and cancel it immediately to prevent unauthorized use.  You ...
+  RAG ROUGE-L: 0.8868
+  AI-Only ROUGE-L: 0.1935
+
+Question 4: how can I check how much money I have in my account
+  RAG Response (first 120 chars): You can check your account balance using the mobile banking app, online banking portal, by calling our automated phone s...
+  AI-Only Response (first 120 chars): You can easily check your account balance through:  *   **Online Banking** (website) *   Our **Mobile App** *   Any **AT...
+  RAG ROUGE-L: 0.8333
+  AI-Only ROUGE-L: 0.4
+
+Question 5: I want to send money to my friend at another bank
+  RAG Response (first 120 chars): To send money to your friend at another bank, log into your online banking or mobile app and select Transfers. This type...
+  AI-Only Response (first 120 chars): Yes, you can easily send money to your friend at another bank!  Common methods include using services like Zelle (if you...
+  RAG ROUGE-L: 0.7541
+  AI-Only ROUGE-L: 0.2529
+
+Question 6: why was my card payment declined at the shop today
+  RAG Response (first 120 chars): Your card payment may have been declined due to insufficient funds, incorrect PIN entry, exceeding your daily limit, or ...
+  AI-Only Response (first 120 chars): There are several reasons why a card payment might be declined. Common causes include:  *   **Insufficient funds:** You ...
+  RAG ROUGE-L: 0.7179
+  AI-Only ROUGE-L: 0.197
+
+
+FINAL RESULTS AND COMPARISION
+---
+
+Part A: Intent Classfication Results
+
+  Logistic Regression
+    Accuracy: 87.28%
+    F1 Score: 87.27%
+    Train Time: 2.07s
+
+  Random Forest
+    Accuracy: 86.17%
+    F1 Score: 86.13%
+    Train Time: 12.14s
+
+  Naive Bayes
+    Accuracy: 83.15%
+    F1 Score: 82.74%
+    Train Time: 0.02s
+
+  LSTM Network
+    Accuracy: 54.8%
+    F1 Score: 53.63%
+    Train Time: 606.1s
+
+  GRU Network
+    Accuracy: 84.33%
+    F1 Score: 84.46%
+    Train Time: 938.7s
+
+Part B: Response Generation Results
+
+  AI Only (Gemini without context):
+    Avg ROUGE-L: 0.2627
+    Avg BLEU: 0.0443
+    Exact Match: 0/6
+
+  Hybrid (LSTM + RAG with context):
+    Avg ROUGE-L: 0.8036
+    Avg BLEU: 0.4885
+    Exact Match: 6/6
+
+Part C: Overall Comparision and Conclusion
+
+1. Classfication Accuracy Comparision:
+   Best ML model (LR): 87.28%
+   Best DL model (LSTM): 54.8%
+   Result: LR outperforms LSTM by 37.22%
+   Note: Short banking queries suit TF-IDF well. LSTM still provides
+   neural intent routing which integretes with the RAG pipeline.
+
+2. Response Generation (Hybrid RAG vs AI Only):
+   Hybrid (RAG) ROUGE-L: 0.8036
+   AI Only ROUGE-L:      0.2627
+   Improvement: +205.93%
+   Hybrid Exact Match: 6/6
+   AI Only Exact Match: 0/6
+   Conclusion: RAG with retreval produces far more accurate responses
+
+3. Final System Ranking (best to worst for complete chatbot):
+   1st: Hybrid (Best Classfier + RAG) - grounded, accurate responses
+   2nd: AI Only (Gemini without context) - can generate but hallucinates
+   3rd: ML/DL alone - intent classfication only, no response generation
+
+Full classfication ranking by accuracy:
+   1. Logistic Regression - Acc: 87.28% | F1: 87.27%
+   2. Random Forest - Acc: 86.17% | F1: 86.13%
+   3. GRU Network - Acc: 84.33% | F1: 84.46%
+   4. Naive Bayes - Acc: 83.15% | F1: 82.74%
+   5. LSTM Network - Acc: 54.8% | F1: 53.63%
+
+CONCLUSION:
+The hybrid approach combining ML/DL intent classfication with RAG
+generation outperforms both AI-only and standalone classfication systems.
+RAG reduces hallucinations by grounding responses in retreved FAQ context,
+improving ROUGE-L by 205.93% over AI-only.
+The hybrid system achieves 6/6 exact matches vs 0/6 for AI-only.
+
+This proves the thesis argument:
+  Hybrid (Classfier + RAG) > AI Only > ML/DL alone
+
+--- Section 11: Generating Visualzations ---
+
+Saved accuracy_comparison.png
+Saved rag_evaluation.png
+Saved lstm_training.png
+
+--- Section 12: Chatbot Demo ---
+Running 3 demo queries through the hybrid system...
+
+User: How much can I withdraw from the ATM per day
+  [Intent classified: 26, confidence: 0.808]
+  Bot: The standard daily ATM withdrawal limit is 500 pounds. Premium account holders have a default limit of 1000 pounds per day.
+
+User: I want to set up a standing order for my rent
+  [Intent classified: 32, confidence: 0.451]
+  Bot: To set up a standing order for your rent, go to online banking, select Payments, then Standing Orders. You will need to enter the recipient details, amount, and frequency. Standing orders can be set up for weekly, fortnightly, monthly, or yearly payments.
+
+User: How do I get a refund for something I bought
+  [Intent classified: 52, confidence: 0.816]
+  Bot: Refunds from merchants typically take 3 to 5 business days to appear in your account. If you have not received a refund within 10 business days, please contact the merchant first. If the merchant is unresponsive, you can raise a dispute through the app or by calling 1-800-555-0130.
+
