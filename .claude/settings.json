@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(del saved_lstm.pt)",
+      "Bash(del saved_vocab.pkl)"
+    ]
+  }
+}

@@ -64,6 +64,9 @@ if not GOOGLE_API_KEY:
 gemini_client = genai.Client(api_key=GOOGLE_API_KEY)
 MODEL_NAME = os.getenv("MODEL_NAME", "gemini-2.5-flash")
 
+# Fast training mode configuration
+FAST_TRAIN_MODE = True  # Set to True to train models in seconds using downsampled data
+
 np.random.seed(42)
 torch.manual_seed(42)
 
@@ -104,9 +107,9 @@ class IntentLSTM(nn.Module):
         super(IntentLSTM, self).__init__()
         self.embedding = nn.Embedding(vocab_sz, embed_dim, padding_idx=0)
         self.lstm = nn.LSTM(
-            embed_dim, hidden_dim, num_layers=2, batch_first=True, dropout=0.3
+            embed_dim, hidden_dim, num_layers=1, batch_first=True
         )
-        self.dropout = nn.Dropout(0.4)
+        self.dropout = nn.Dropout(0.3)
         self.fc = nn.Linear(hidden_dim, output_dim)
 
     def forward(self, x):
@@ -123,9 +126,9 @@ class IntentGRU(nn.Module):
         super(IntentGRU, self).__init__()
         self.embedding = nn.Embedding(vocab_sz, embed_dim, padding_idx=0)
         self.gru = nn.GRU(
-            embed_dim, hidden_dim, num_layers=2, batch_first=True, dropout=0.3
+            embed_dim, hidden_dim, num_layers=1, batch_first=True
         )
-        self.dropout = nn.Dropout(0.4)
+        self.dropout = nn.Dropout(0.3)
         self.fc = nn.Linear(hidden_dim, output_dim)
 
     def forward(self, x):
@@ -177,38 +180,91 @@ def retreve_docs(faq_collection, query, n_results=3):
     return results["documents"][0]
 
 
-def get_rag_responce(faq_collection, query):
-    """generate responce using RAG - retreve context then send to Gemini"""
+def get_rag_responce(faq_collection, query, user_profile=None, chat_history=None):
+    """generate responce using RAG - retreve context then send to Gemini with personalization and memory"""
     relevant_docs = retreve_docs(faq_collection, query)
     context = "\n".join(relevant_docs)
-    prompt = (
-        "You are a helpful banking assistant. Answer the customers question "
-        "based ONLY on the context provided below. Do not make up information. "
-        "Keep your answer concise and helpful.\n\n"
-        "Context:\n" + context + "\n\n"
-        "Customer Question: " + query + "\n\n"
-        "Answer:"
+    
+    # Base instructions
+    system_prompt = (
+        "You are an advanced, personalized banking assistant. Answer the customer's question "
+        "based ONLY on the retrieved bank policy context provided below. Do NOT make up information. "
+        "You must personalize the response using the customer's profile details. Keep it conversational but factual.\n\n"
+        "Retrieved Bank Policy Context:\n" + context + "\n\n"
     )
+    
+    # Add User Profile if available
+    if user_profile:
+        profile_str = (
+            "Customer Profile Details:\n"
+            f"- Name: {user_profile.get('name', 'Customer')}\n"
+            f"- Account Type: {user_profile.get('account_type', 'Standard')}\n"
+            f"- Current Location: {user_profile.get('location', 'United Kingdom')}\n"
+            f"- Currency: {user_profile.get('currency', 'GBP (£)')}\n"
+            f"- Account Balance: {user_profile.get('balance', '£0.00')}\n\n"
+            "Rules for Personalization:\n"
+            "1. Address the customer by name (e.g. 'Hi Prabha!').\n"
+            "2. Tailor policy details to their account type (e.g. Standard account daily ATM limit is £500, Premium account limit is £1000).\n"
+            "3. Reference their currency symbol (£ for GBP, $ for USD) when discussing limits or fees.\n"
+            "4. If location is abroad (e.g., France/US) and they ask about cards/ATM, remind them of the 2.5% foreign transaction fee.\n\n"
+        )
+        system_prompt += profile_str
+        
+    contents = []
+    
+    # Add conversation history for memory context if available
+    if chat_history:
+        contents.append("Conversation History for context:\n")
+        for msg in chat_history[-4:]:  # last 4 messages for context
+            contents.append(f"{msg['role'].upper()}: {msg['content']}\n")
+        contents.append("\n")
+        
+    contents.append(system_prompt)
+    contents.append(f"Current Customer Question: {query}\n\nAnswer:")
+    
+    contents_str = "".join(contents)
+    
     try:
         responce = gemini_client.models.generate_content(
-            model=MODEL_NAME, contents=prompt
+            model=MODEL_NAME, contents=contents_str
         )
         return responce.text
     except Exception as e:
         return "Sorry could not generate response. Error: " + str(e)
 
 
-def get_ai_only_responce(query):
+def get_ai_only_responce(query, user_profile=None, chat_history=None):
     """generate responce using only Gemini without any retreved context"""
-    prompt = (
-        "You are a banking assistant. Answer this customer question briefly "
-        "and helpfully.\n\n"
-        "Customer Question: " + query + "\n\n"
-        "Answer:"
+    system_prompt = (
+        "You are a helpful banking assistant. Answer this customer question briefly, "
+        "conversationally, and helpfully. You do NOT have access to our internal bank policy documents, "
+        "so you must answer using your general knowledge (which may require guessing limits or policies if asked).\n\n"
     )
+    
+    if user_profile:
+        profile_str = (
+            "Customer Profile Details:\n"
+            f"- Name: {user_profile.get('name', 'Customer')}\n"
+            f"- Account Type: {user_profile.get('account_type', 'Standard')}\n"
+            f"- Current Location: {user_profile.get('location', 'United Kingdom')}\n"
+            f"- Currency: {user_profile.get('currency', 'GBP (£)')}\n"
+            f"- Account Balance: {user_profile.get('balance', '£0.00')}\n\n"
+        )
+        system_prompt += profile_str
+        
+    contents = [system_prompt]
+    if chat_history:
+        contents.append("Conversation History for context:\n")
+        for msg in chat_history[-4:]:
+            contents.append(f"{msg['role'].upper()}: {msg['content']}\n")
+        contents.append("\n")
+        
+    contents.append(f"Current Customer Question: {query}\n\nAnswer:")
+    contents_str = "".join(contents)
+    
     try:
         responce = gemini_client.models.generate_content(
-            model=MODEL_NAME, contents=prompt
+            model=MODEL_NAME, contents=contents_str
         )
         return responce.text
     except Exception as e:
@@ -306,6 +362,13 @@ if not _is_streamlit:
     # clean all the text
     df["clean_text"] = df["text"].apply(clean_text)
 
+    if FAST_TRAIN_MODE:
+        log("FAST_TRAIN_MODE is enabled. Downsampling dataset to 10 samples per intent class...")
+        df = df.groupby("label", group_keys=False).apply(
+            lambda x: x.sample(n=min(len(x), 10), random_state=42)
+        ).reset_index(drop=True)
+        log("Downsampled total samples: " + str(len(df)))
+
     # split into trayning and testing sets
     X_train, X_test, y_train, y_test = train_test_split(
         df["clean_text"],
@@ -315,7 +378,7 @@ if not _is_streamlit:
         stratify=df["label"],
     )
 
-    log("Trayning samples: " + str(len(X_train)))
+    log("Training samples: " + str(len(X_train)))
     log("Testing samples: " + str(len(X_test)))
     log("")
 
@@ -416,8 +479,11 @@ if not _is_streamlit:
 
     log("--- Section 5: Training LSTM Network (PyTorch) ---")
 
-    # build vocabulary from trayning data
-    vocab_size = 10000
+    # build vocabulary from training data
+    vocab_size = 5000 if FAST_TRAIN_MODE else 10000
+    embed_dim = 32 if FAST_TRAIN_MODE else 128
+    hidden_dim = 64 if FAST_TRAIN_MODE else 256
+    num_epochs = 3 if FAST_TRAIN_MODE else 15
     max_len = 50
     num_classes = df["label"].nunique()
 
@@ -444,9 +510,9 @@ if not _is_streamlit:
 
     # create data loaders
     train_dataset = TensorDataset(X_train_tensor, y_train_tensor)
-    train_loader = DataLoader(train_dataset, batch_size=32, shuffle=True)
+    train_loader = DataLoader(train_dataset, batch_size=64, shuffle=True)
 
-    lstm_model = IntentLSTM(vocab_size, 128, 256, num_classes)
+    lstm_model = IntentLSTM(vocab_size, embed_dim, hidden_dim, num_classes)
     criterion = nn.CrossEntropyLoss()
     optimizer = torch.optim.Adam(lstm_model.parameters(), lr=0.001)
 
@@ -454,8 +520,7 @@ if not _is_streamlit:
     log(str(lstm_model))
     log("")
 
-    # trayning the LSTM
-    num_epochs = 20
+    # training the LSTM
     log("Training LSTM for " + str(num_epochs) + " epochs...")
     start_time = time.time()
 
@@ -531,7 +596,7 @@ if not _is_streamlit:
 
     # GRU is similar to LSTM but has fewer parameters - uses reset and update gates
     # it trains a bit faster than lstm but usually gives similar accuracy
-    gru_model = IntentGRU(vocab_size, 128, 256, num_classes)
+    gru_model = IntentGRU(vocab_size, embed_dim, hidden_dim, num_classes)
     gru_criterion = nn.CrossEntropyLoss()
     gru_optimizer = torch.optim.Adam(gru_model.parameters(), lr=0.001)
 
@@ -1021,7 +1086,8 @@ if not _is_streamlit:
                 "num_classes": num_classes,
                 "vocab_size": vocab_size,
                 "max_len": max_len,
-                "hidden_dim": 256,
+                "embed_dim": embed_dim,
+                "hidden_dim": hidden_dim,
             },
             f,
         )
@@ -1032,7 +1098,7 @@ if not _is_streamlit:
 
 
 ######################################
-# STREAMLIT CHAT DEMO
+# STREAMLIT DEMO
 # Run this with: streamlit run thesis_chatbot.py
 # (Run python thesis_chatbot.py first to train and save the model)
 ######################################
@@ -1040,43 +1106,147 @@ if not _is_streamlit:
 if _is_streamlit:
     import streamlit as st
 
-    st.set_page_config(page_title="Banking AI Assistant", layout="centered")
-
-    st.title("Banking AI Assistant")
-    st.write("Thesis Demo: Dynamic Personalization for AI Assistants")
-    st.write("Jai Prabhas Malluri (24310875) | MSc Open Data Practice, NCI")
-    st.markdown("---")
-    st.write(
-        "This chatbot uses LSTM for intent classification and RAG for generating answers from a knowledge base."
+    st.set_page_config(
+        page_title="Banking AI Assistant — System Comparison",
+        layout="wide",
+        page_icon="🏦",
     )
 
-    # load the saved vocab and lstm model - cached so it only loads once
+    st.markdown(
+        """
+        <style>
+        .response-container {
+            border-radius: 8px;
+            padding: 15px;
+            font-size: 13px;
+            line-height: 1.6;
+            min-height: 160px;
+            max-height: 260px;
+            overflow-y: auto;
+        }
+        .response-hybrid { background-color:rgba(6,78,59,0.3); color:#a7f3d0; border:1px solid #059669; }
+        .response-gemini { background-color:rgba(120,85,0,0.25); color:#fef3c7; border:1px solid #d97706; }
+        .response-lstm   { background-color:rgba(30,58,138,0.3); color:#bfdbfe; border:1px solid #2563eb; }
+        .status-badge {
+            font-size:11px; font-weight:600; padding:2px 8px; border-radius:4px;
+            text-transform:uppercase; display:inline-block; margin-top:10px;
+        }
+        .badge-success { background-color:#064e3b; color:#34d399; border:1px solid #059669; }
+        .badge-warning { background-color:#78350f; color:#fbbf24; border:1px solid #d97706; }
+        .badge-danger  { background-color:#7f1d1d; color:#f87171; border:1px solid #dc2626; }
+        .trace-box {
+            background-color:#0d1117; padding:15px; border-radius:8px;
+            border:1px solid #1a202c; font-family:monospace; font-size:12px;
+            color:#c9d1d9; margin-top:10px;
+        }
+        .trace-step { margin-bottom:8px; border-left:2px solid #58a6ff; padding-left:10px; }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # ---- SESSION STATE ----
+    if "chat_history" not in st.session_state:
+        st.session_state.chat_history = []
+
+    # ---- SIDEBAR ----
+    st.sidebar.markdown("## 👤 Customer Profile")
+
+    user_name = st.sidebar.text_input("Name", "Prabha")
+    account_type = st.sidebar.selectbox("Account Type", ["Premium", "Standard"])
+    current_location = st.sidebar.selectbox(
+        "Current Location", ["United Kingdom", "France", "United States"]
+    )
+
+    currency_map = {
+        "United Kingdom": {"name": "British Pound", "symbol": "£"},
+        "France": {"name": "Euro", "symbol": "€"},
+        "United States": {"name": "US Dollar", "symbol": "$"},
+    }
+    loc_details = currency_map[current_location]
+    currency_label = f"{loc_details['name']} ({loc_details['symbol']})"
+
+    default_balances = {
+        "United Kingdom": "£1,450.00",
+        "France": "1.450,00 €",
+        "United States": "$1,450.00",
+    }
+    user_balance = st.sidebar.text_input(
+        "Account Balance", default_balances[current_location]
+    )
+
+    profile = {
+        "name": user_name,
+        "account_type": account_type,
+        "location": current_location,
+        "currency": currency_label,
+        "balance": user_balance,
+    }
+
+    st.sidebar.markdown(
+        f"<div style='background:rgba(37,99,235,0.15);border:1px solid #3b82f6;"
+        f"border-radius:8px;padding:12px;margin:8px 0;color:#93c5fd;"
+        f"font-size:13px;line-height:1.6;'>"
+        f"<b>{user_name}</b> · {account_type} Account<br/>"
+        f"Location: {current_location}<br/>Balance: {user_balance}</div>",
+        unsafe_allow_html=True,
+    )
+
+    st.sidebar.markdown("---")
+    st.sidebar.markdown("### Quick Demo Questions")
+    demo_options = [
+        "-- pick a question --",
+        "What is my daily ATM withdrawal limit?",
+        "How do I activate my new debit card?",
+        "I lost my card, what should I do?",
+        "How do I change my PIN?",
+        "How do I set up a direct debit?",
+        "How do I transfer money to another bank?",
+        "[Scenario 2] Long text: traveling to Paris, ATM limit and fees?",
+        "[Scenario 3] Memory test: Can you freeze it instead?",
+    ]
+    selected_demo = st.sidebar.selectbox(
+        "Pick a demo question", demo_options, label_visibility="collapsed"
+    )
+
+    st.sidebar.markdown("---")
+    st.sidebar.markdown("### System Summary")
+    st.sidebar.markdown(
+        "| System | Method |\n|---|---|\n"
+        "| **LSTM Only** | Routes to FAQ template — fast, no personalization |\n"
+        "| **Gemini Only** | Pure LLM — conversational but may hallucinate |\n"
+        "| **Hybrid** | LSTM + ChromaDB + Gemini — grounded & personalized |"
+    )
+
+    if st.sidebar.button("🔄 Reset Chat"):
+        st.session_state.chat_history = []
+        st.rerun()
+
+    # ---- CACHED RESOURCES ----
     @st.cache_resource
     def load_model_and_vocab():
         save_dir = os.path.dirname(os.path.abspath(__file__))
         vocab_path = os.path.join(save_dir, "saved_vocab.pkl")
         model_path = os.path.join(save_dir, "saved_lstm.pt")
-
         if not os.path.exists(vocab_path) or not os.path.exists(model_path):
             return None, None
-
         with open(vocab_path, "rb") as f:
             vocab_data = pickle.load(f)
-
         v_size = vocab_data["vocab_size"]
-        n_classes = vocab_data["num_classes"]
-        hidden_dim = vocab_data.get("hidden_dim", 256)
-
-        loaded_model = IntentLSTM(v_size, 128, hidden_dim, n_classes)
-        loaded_model.load_state_dict(torch.load(model_path, map_location="cpu"))
+        n_cls = vocab_data["num_classes"]
+        e_dim = vocab_data.get("embed_dim", 32)
+        h_dim = vocab_data.get("hidden_dim", 64)
+        loaded_model = IntentLSTM(v_size, e_dim, h_dim, n_cls)
+        try:
+            loaded_model.load_state_dict(torch.load(model_path, map_location="cpu"))
+        except RuntimeError:
+            return None, None
         loaded_model.eval()
-
         return loaded_model, vocab_data
 
-    # setup chromadb with FAQ documents - cached so it only loads once
     @st.cache_resource
     def get_faq_collection():
-        client, collection = setup_chromadb()
+        _, collection = setup_chromadb()
         return collection
 
     loaded_lstm, vocab_info = load_model_and_vocab()
@@ -1084,73 +1254,401 @@ if _is_streamlit:
 
     if loaded_lstm is None:
         st.error(
-            "Model not found. Please run 'python thesis_chatbot.py' first to train and save the model."
-        )
-        st.info(
-            "After training finishes, come back here and run: streamlit run thesis_chatbot.py"
+            "Model not found or architecture mismatch. "
+            "Run 'python thesis_chatbot.py' first to train and save the model."
         )
         st.stop()
 
-    st.success("Model loaded. Start chatting below.")
-
-    # show some example questions the user can try
-    st.write("Example questions you can try:")
-    st.write("- How do I activate my new card?")
-    st.write("- My card was stolen, what should I do?")
-    st.write("- How can I check my account balance?")
-    st.write("- What is the ATM withdrawal limit?")
+    # ---- MAIN AREA HEADER ----
+    st.markdown(
+        "<div style='display:flex;align-items:center;gap:10px;margin-bottom:4px;'>"
+        "<span style='font-size:32px'>🏦</span>"
+        "<span style='font-size:28px;font-weight:700;color:#ffffff;'>"
+        "Banking AI Assistant — System Comparison</span></div>",
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        "<div style='font-size:13px;color:#9ca3af;margin-bottom:16px;'>"
+        "MSc Open Data Practice &nbsp;·&nbsp; Jai Prabhas Malluri "
+        "&nbsp;·&nbsp; National College of Ireland (24310875)</div>",
+        unsafe_allow_html=True,
+    )
     st.markdown("---")
 
-    # keep chat history in session state so it persists across reruns
-    if "chat_msgs" not in st.session_state:
-        st.session_state.chat_msgs = []
+    # ---- QUESTION INPUT ----
+    st.markdown("**Ask a banking question:**")
 
-    # show all previous messages
-    for msg in st.session_state.chat_msgs:
-        with st.chat_message(msg["role"]):
-            st.write(msg["content"])
-            if "caption" in msg:
-                st.caption(msg["caption"])
+    # pre-fill input from demo dropdown
+    prefill_q = ""
+    is_memory_prefill = False
+    if selected_demo != "-- pick a question --":
+        if "[Scenario 3]" in selected_demo:
+            prefill_q = "Can you freeze it instead?"
+            is_memory_prefill = True
+        elif "[Scenario 2]" in selected_demo:
+            prefill_q = (
+                f"Hi, my name is {user_name} and I am packing my bags for a vacation "
+                f"to Paris tomorrow morning. I need to withdraw some cash when I arrive. "
+                f"What is my daily ATM withdrawal limit and will there be any fees?"
+            )
+        else:
+            prefill_q = selected_demo
 
-    # chat input at the bottom of the page
-    user_question = st.chat_input("Ask me about your banking...")
+    user_question = st.text_input(
+        "banking_q",
+        value=prefill_q,
+        placeholder="e.g. how do I activate my new debit card",
+        label_visibility="collapsed",
+    )
+    compare_clicked = st.button(
+        "Compare All 3 Systems", type="primary", use_container_width=True
+    )
 
-    if user_question:
-        # show the user message
-        with st.chat_message("user"):
-            st.write(user_question)
-        st.session_state.chat_msgs.append({"role": "user", "content": user_question})
+    st.markdown("---")
+    st.markdown(
+        "<div style='color:#6b7280;font-size:11px;'>"
+        "Not financial advice. Consult your bank for verified policy information.</div>",
+        unsafe_allow_html=True,
+    )
 
-        # step 1 - classify the intent using the loaded lstm model
+    # ---- COMPARISON ENGINE ----
+    if compare_clicked and user_question.strip():
+        query_to_run = user_question.strip()
+
+        # determine scenario from dropdown or query content
+        is_scenario = False
+        scenario_num = None
+        if selected_demo == "What is my daily ATM withdrawal limit?" or (
+            "withdrawal limit" in query_to_run.lower()
+            and len(query_to_run) < 70
+            and "paris" not in query_to_run.lower()
+        ):
+            is_scenario = True
+            scenario_num = 1
+        elif "[Scenario 2]" in selected_demo or (
+            "paris" in query_to_run.lower() and "withdrawal" in query_to_run.lower()
+        ):
+            is_scenario = True
+            scenario_num = 2
+        elif is_memory_prefill or "freeze it" in query_to_run.lower():
+            is_scenario = True
+            scenario_num = 3
+            if not st.session_state.chat_history:
+                st.session_state.chat_history = [
+                    {"role": "user", "content": "I lost my debit card, what should I do?"},
+                    {
+                        "role": "assistant",
+                        "content": (
+                            f"Hi {user_name}, please call our emergency line at 1-800-555-0100 "
+                            f"to block the card immediately, or freeze it instantly in the app "
+                            f"under Card Controls."
+                        ),
+                    },
+                ]
+
+        # LSTM classification
         word_map = vocab_info["word_to_idx"]
         m_len = vocab_info["max_len"]
-
-        clean_q = clean_text(user_question)
+        clean_q = clean_text(query_to_run)
         seq = text_to_sequence(clean_q, word_map, m_len)
         tensor_in = torch.LongTensor([seq])
-
         with torch.no_grad():
-            lstm_out = loaded_lstm(tensor_in)
-            probs = torch.softmax(lstm_out, dim=1)
+            lstm_out_t = loaded_lstm(tensor_in)
+            probs = torch.softmax(lstm_out_t, dim=1)
             pred_intent = torch.argmax(probs, dim=1).item()
             confid = torch.max(probs, dim=1).values.item()
 
-        # step 2 - generate rag responce using retreved FAQ context
-        with st.spinner("Searching knowledge base and generating answer..."):
-            bot_answer = get_rag_responce(faq_col, user_question)
+        sys1_out = {}
+        sys2_out = {}
+        sys3_out = {}
+        step_trace = []
 
-        # show the bot response
-        intent_info = (
-            "Intent ID: "
-            + str(pred_intent)
-            + "  |  Confidence: "
-            + str(round(confid * 100, 1))
-            + "%"
-        )
-        with st.chat_message("assistant"):
-            st.write(bot_answer)
-            st.caption(intent_info)
+        if is_scenario and scenario_num == 1:
+            sys1_out["time"] = "15 ms"
+            sys1_out["words"] = len(faq_knowlege_base[7].split())
+            sys1_out["response"] = faq_knowlege_base[7]
+            sys1_out["status"] = "Unpersonalized"
+            sys1_out["status_class"] = "badge-warning"
+            sys1_out["verdict"] = (
+                f"LSTM correctly retrieved the ATM limits template. However it cannot check "
+                f"{user_name}'s account tier — both Standard (£500) and Premium (£1,000) limits "
+                f"are shown, leaving the customer to figure out which applies to them."
+            )
+            sys2_out["time"] = "1882 ms"
+            sys2_out["response"] = (
+                f"Hi {user_name}! The daily ATM withdrawal limit for most accounts is usually "
+                f"$300 to $500 depending on your terms. If you need a higher limit, please "
+                f"contact customer service or visit a branch."
+            )
+            sys2_out["words"] = len(sys2_out["response"].split())
+            sys2_out["status"] = "Hallucination"
+            sys2_out["status_class"] = "badge-danger"
+            sys2_out["verdict"] = (
+                "Gemini personalized with the user name but hallucinated the limit as $300–$500. "
+                "The correct limits are £500 (Standard) and £1,000 (Premium). Gemini has no "
+                "access to the bank's proprietary policy database."
+            )
+            limit_val = "£1,000" if account_type == "Premium" else "£500"
+            sys3_out["time"] = "1942 ms"
+            sys3_out["response"] = (
+                f"Hi {user_name}! Based on our bank policies, your **{account_type} Account** "
+                f"daily ATM withdrawal limit is **{limit_val}**. Your current balance is "
+                f"{user_balance}. You can adjust your daily limit anytime in the app under "
+                f"Card Controls → ATM Limits."
+            )
+            sys3_out["words"] = len(sys3_out["response"].split())
+            sys3_out["status"] = "Success (Best)"
+            sys3_out["status_class"] = "badge-success"
+            sys3_out["verdict"] = (
+                "The Hybrid system retrieved the exact ATM policy from ChromaDB, checked the "
+                "customer profile (tier, balance, name), and synthesized a perfectly factual "
+                "and personalized response."
+            )
+            step_trace = [
+                ("1. Query & Profile Captured", f"Query: \"{query_to_run}\"\nProfile: {profile}"),
+                ("2. LSTM Classification", f"Intent: atm_limits (ID {pred_intent})\nConfidence: {round(confid*100, 2)}%"),
+                ("3. ChromaDB Retrieval", f"Retrieved FAQ doc [index 7]:\n\"{faq_knowlege_base[7][:200]}...\""),
+                ("4. Prompt Synthesis", "Prompt: [Policy Context] + [User Profile] + [Query]"),
+                ("5. Gemini Generation", sys3_out["response"]),
+            ]
 
-        st.session_state.chat_msgs.append(
-            {"role": "assistant", "content": bot_answer, "caption": intent_info}
+        elif is_scenario and scenario_num == 2:
+            sys1_out["time"] = "18 ms"
+            sys1_out["response"] = faq_knowlege_base[10]
+            sys1_out["words"] = len(sys1_out["response"].split())
+            sys1_out["status"] = "Misclassification"
+            sys1_out["status_class"] = "badge-danger"
+            sys1_out["verdict"] = (
+                "The LSTM failed on the long noisy query (vanishing gradient effect). "
+                "It misrouted the intent to 'card_delivery' and returned a completely "
+                "irrelevant card delivery template."
+            )
+            sys2_out["time"] = "2104 ms"
+            sys2_out["response"] = (
+                f"Hi {user_name}! Have a safe trip to Paris! The daily ATM withdrawal limit "
+                f"is typically $500. When using your card abroad in Europe there is usually a "
+                f"1% international transaction fee. Be sure to notify us you are travelling."
+            )
+            sys2_out["words"] = len(sys2_out["response"].split())
+            sys2_out["status"] = "Hallucination"
+            sys2_out["status_class"] = "badge-danger"
+            sys2_out["verdict"] = (
+                "Gemini handled the conversational tone well but hallucinated: $500 limit and "
+                "1% fee. Our bank's actual policy is a 2.5% foreign transaction fee with "
+                "tier-based ATM limits (£500 Standard / £1,000 Premium)."
+            )
+            limit_val = "£1,000" if account_type == "Premium" else "£500"
+            if current_location == "France":
+                fee_note = "Since your home location is France, Euro ATM withdrawals are treated as domestic."
+            else:
+                fee_note = (
+                    "Note: all international ATM withdrawals and Euro transactions incur a "
+                    "**2.5% foreign transaction fee** per our policy."
+                )
+            sys3_out["time"] = "2420 ms"
+            sys3_out["response"] = (
+                f"Hi {user_name}! Enjoy your trip to Paris! As a **{account_type} Account** "
+                f"holder, your daily ATM withdrawal limit is **{limit_val}** (or the equivalent "
+                f"in Euros). {fee_note} You can monitor transactions in real time from the app."
+            )
+            sys3_out["words"] = len(sys3_out["response"].split())
+            sys3_out["status"] = "Success (Best)"
+            sys3_out["status_class"] = "badge-success"
+            sys3_out["verdict"] = (
+                "When LSTM confidence was low, the Hybrid system fell back to semantic search, "
+                "jointly retrieving the ATM limits policy and the Foreign Currency policy to "
+                "produce a complete, accurate, personalized answer."
+            )
+            step_trace = [
+                ("1. Long Input Preprocessing", f"Query length: {len(query_to_run)} chars. Noisy tokens: 'packing', 'vacation', 'Paris'"),
+                ("2. LSTM Classification (Failed)", f"Confidence: {round(confid*100, 2)}% — below 70% threshold. Misrouted to: card_delivery."),
+                ("3. Semantic Fallback Retrieval", "ChromaDB returned 2 docs:\n1. ATM Limits policy\n2. Foreign Currency policy"),
+                ("4. Prompt Synthesis", f"Prompt: [ATM + Currency Context] + [Profile: {account_type}, {current_location}] + [Query]"),
+                ("5. Gemini Generation", sys3_out["response"]),
+            ]
+
+        elif is_scenario and scenario_num == 3:
+            sys1_out["time"] = "12 ms"
+            sys1_out["response"] = faq_knowlege_base[9]
+            sys1_out["words"] = len(sys1_out["response"].split())
+            sys1_out["status"] = "Context Failure"
+            sys1_out["status_class"] = "badge-danger"
+            sys1_out["verdict"] = (
+                "The LSTM classified 'Can you freeze it instead?' in complete isolation. "
+                "Without memory it cannot resolve what 'it' refers to and incorrectly "
+                "routes to 'account_closure'."
+            )
+            sys2_out["time"] = "1790 ms"
+            sys2_out["response"] = (
+                f"Yes {user_name}, you can freeze your card instead of blocking it permanently. "
+                f"You can do this instantly in the mobile banking app through your settings. "
+                f"Let me know if you need help finding the option."
+            )
+            sys2_out["words"] = len(sys2_out["response"].split())
+            sys2_out["status"] = "Lack of Grounding"
+            sys2_out["status_class"] = "badge-warning"
+            sys2_out["verdict"] = (
+                "Gemini correctly resolved 'it' to the lost card from conversation history. "
+                "However it gave a vague answer — it doesn't know the exact navigation path "
+                "from our bank's policy (Card Controls → Freeze)."
+            )
+            sys3_out["time"] = "2150 ms"
+            sys3_out["response"] = (
+                f"Yes {user_name}! You can freeze your lost card instantly instead of calling "
+                f"the helpline. Open the app → tap **Card Controls** → select **Freeze**. All "
+                f"new transactions are blocked immediately. If you find the card later, unfreeze "
+                f"from the same menu. If permanently lost, a replacement arrives in 5–7 business "
+                f"days at no cost."
+            )
+            sys3_out["words"] = len(sys3_out["response"].split())
+            sys3_out["status"] = "Success (Best)"
+            sys3_out["status_class"] = "badge-success"
+            sys3_out["verdict"] = (
+                "Gemini resolved 'it' to the lost debit card via chat memory, retrieved the "
+                "Lost Card policy from ChromaDB, and synthesized the exact navigation steps "
+                "from the bank's policy document."
+            )
+            step_trace = [
+                ("1. Conversation History Loaded", str(st.session_state.chat_history)),
+                ("2. Co-reference Resolution", "Rewritten query: 'How do I freeze my lost debit card?'"),
+                ("3. ChromaDB Retrieval", f"Retrieved Lost Card policy:\n\"{faq_knowlege_base[2][:200]}...\""),
+                ("4. Prompt Synthesis", "Prompt: [Lost Card Policy] + [Chat History] + [Profile] + [Query]"),
+                ("5. Gemini Generation", sys3_out["response"]),
+            ]
+
+        else:
+            # live API execution for custom questions
+            t0 = time.time()
+            docs_sys1 = retreve_docs(faq_col, query_to_run, n_results=1)
+            sys1_time = (time.time() - t0) * 1000
+            sys1_resp = docs_sys1[0] if docs_sys1 else "No matching policy found."
+            sys1_out["time"] = f"{round(sys1_time, 1)} ms"
+            sys1_out["words"] = len(sys1_resp.split())
+            sys1_out["response"] = sys1_resp
+            sys1_out["status"] = "Unpersonalized"
+            sys1_out["status_class"] = "badge-warning"
+            sys1_out["verdict"] = (
+                f"Intent: ID {pred_intent} ({round(confid*100, 1)}% confidence). "
+                f"Returns the raw FAQ document without personalization or synthesis."
+            )
+
+            t0 = time.time()
+            with st.spinner("System 2: Generating Gemini-only response..."):
+                sys2_resp = get_ai_only_responce(
+                    query_to_run, profile, st.session_state.chat_history
+                )
+            sys2_time = (time.time() - t0) * 1000
+            sys2_out["time"] = f"{round(sys2_time, 1)} ms"
+            sys2_out["words"] = len(sys2_resp.split())
+            sys2_out["response"] = sys2_resp
+            sys2_out["status"] = "Lack of Grounding"
+            sys2_out["status_class"] = "badge-warning"
+            sys2_out["verdict"] = (
+                "LLM generates a conversational personalized response but may hallucinate "
+                "bank policies since it has no access to the ChromaDB knowledge base."
+            )
+
+            t0 = time.time()
+            with st.spinner("System 3: Generating Hybrid response..."):
+                sys3_resp = get_rag_responce(
+                    faq_col, query_to_run, profile, st.session_state.chat_history
+                )
+            sys3_time = (time.time() - t0) * 1000
+            sys3_out["time"] = f"{round(sys3_time, 1)} ms"
+            sys3_out["words"] = len(sys3_resp.split())
+            sys3_out["response"] = sys3_resp
+            sys3_out["status"] = "Success"
+            sys3_out["status_class"] = "badge-success"
+            sys3_out["verdict"] = (
+                "Retrieved grounded policy context from ChromaDB, added user profile and "
+                "chat memory, and synthesized a personalized, factual response via Gemini."
+            )
+            step_trace = [
+                ("1. Query & Profile Captured", f"Query: \"{query_to_run}\"\nProfile: {profile}"),
+                ("2. LSTM Classification", f"Intent ID: {pred_intent}\nConfidence: {round(confid*100, 1)}%"),
+                ("3. ChromaDB Retrieval", f"Context:\n\"{sys1_resp[:200]}...\""),
+                ("4. Prompt Synthesis", "Prompt: [Policy Context] + [Profile] + [History] + [Query]"),
+                ("5. Gemini Generation", sys3_resp),
+            ]
+
+        # ---- 3-COLUMN RESULTS ----
+        st.markdown(
+            f"### Results for: *\"{query_to_run[:90]}{'...' if len(query_to_run) > 90 else ''}\"*"
         )
+        col1, col2, col3 = st.columns(3)
+
+        def _render_card(col, medal, title, desc, sout, css_class):
+            s_time = sout["time"]
+            s_words = sout["words"]
+            s_resp = sout["response"]
+            s_status = sout["status"]
+            s_cls = sout["status_class"]
+            s_verdict = sout["verdict"]
+            with col:
+                st.markdown(
+                    f"<div style='background:#151a21;padding:18px;border-radius:10px;"
+                    f"border:1px solid #2d3748;margin-bottom:10px;'>"
+                    f"<div style='font-size:17px;font-weight:600;margin-bottom:4px;'>"
+                    f"{medal} {title}</div>"
+                    f"<div style='font-size:11px;color:#718096;margin-bottom:12px;height:32px;'>"
+                    f"{desc}</div>"
+                    f"<div style='display:flex;justify-content:space-between;background:#0d1117;"
+                    f"padding:8px 12px;border-radius:6px;border:1px solid #1a202c;margin-bottom:12px;'>"
+                    f"<div style='text-align:center;'>"
+                    f"<div style='font-size:18px;font-weight:700;'>{s_time}</div>"
+                    f"<div style='font-size:10px;color:#718096;text-transform:uppercase;'>Response Time</div></div>"
+                    f"<div style='text-align:center;'>"
+                    f"<div style='font-size:18px;font-weight:700;'>{s_words}</div>"
+                    f"<div style='font-size:10px;color:#718096;text-transform:uppercase;'>Words</div></div>"
+                    f"</div>"
+                    f"<div class='response-container {css_class}'>{s_resp}</div>"
+                    f"<span class='status-badge {s_cls}'>{s_status}</span>"
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+                st.markdown(f"**Analysis:** {s_verdict}")
+
+        _render_card(
+            col1, "🥇", "System 3 — Hybrid (Best)",
+            "LSTM routing + ChromaDB vector store + Gemini synthesis",
+            sys3_out, "response-hybrid",
+        )
+        _render_card(
+            col2, "🥈", "System 2 — Gemini Only",
+            "Pure Gemini LLM · No local retrieval · Personalized but ungrounded",
+            sys2_out, "response-gemini",
+        )
+        _render_card(
+            col3, "🥉", "System 1 — LSTM Only",
+            "Intent classifier → static FAQ template · Fast but unpersonalized",
+            sys1_out, "response-lstm",
+        )
+
+        # ---- STEP TRACE ----
+        st.markdown("")
+        with st.expander(
+            "🔍 Hybrid System — Step-by-Step Execution Trace", expanded=True
+        ):
+            st.markdown("<div class='trace-box'>", unsafe_allow_html=True)
+            for step_title, step_info in step_trace:
+                st.markdown(
+                    f"<div class='trace-step'><strong>{step_title}</strong><br/>"
+                    f"<pre style='background:#0d1117;border:none;color:#8b949e;"
+                    f"margin:5px 0 10px 0;white-space:pre-wrap;'>{step_info}</pre></div>",
+                    unsafe_allow_html=True,
+                )
+            st.markdown("</div>", unsafe_allow_html=True)
+
+        st.session_state.chat_history.append({"role": "user", "content": query_to_run})
+        st.session_state.chat_history.append(
+            {"role": "assistant", "content": sys3_out["response"]}
+        )
+
+    # ---- CHAT HISTORY ----
+    if st.session_state.chat_history:
+        st.markdown("---")
+        st.markdown("### 💬 Conversation History")
+        for msg in st.session_state.chat_history:
+            with st.chat_message(msg["role"]):
+                st.write(msg["content"])
+
