@@ -32,7 +32,7 @@ Training Random Forest...
 Random Forest Results:
   Accuracy: 56.49%
   F1 Score: 51.79%
-  Training Time: 0.56 seconds
+  Training Time: 0.75 seconds
 
 Training Naive Bayes...
 Naive Bayes Results:
@@ -57,7 +57,7 @@ Training LSTM for 3 epochs...
 LSTM Results:
   Accuracy: 1.3%
   F1 Score: 0.03%
-  Training Time: 0.52 seconds
+  Training Time: 0.4 seconds
 
 --- Section 5B: Training GRU Network (PyTorch) ---
 GRU Model:
@@ -88,7 +88,7 @@ Logistic Regression:
 Random Forest:
   Accuracy: 56.49%
   F1 Score: 51.79%
-  Train Time: 0.56s
+  Train Time: 0.75s
 
 Naive Bayes:
   Accuracy: 57.14%
@@ -98,7 +98,7 @@ Naive Bayes:
 LSTM Network:
   Accuracy: 1.3%
   F1 Score: 0.03%
-  Train Time: 0.52s
+  Train Time: 0.4s
 
 GRU Network:
   Accuracy: 1.3%
@@ -133,40 +133,40 @@ RAG pipeline ready
 (Using Gemini API - minimal calls to keep costs low)
 
 Question 1: I just got a new card in the mail how do I activate it
-  RAG Response (first 120 chars): Hi there!  Congratulations on receiving your new card! To activate it, you have a few convenient options:  *   You can c...
-  AI-Only Response (first 120 chars): Congrats on getting your new card!  To activate it, you'll usually find specific instructions on a sticker right on the ...
-  RAG ROUGE-L: 0.6066
-  AI-Only ROUGE-L: 0.2171
+  RAG Response (first 120 chars): Hi there! Congratulations on receiving your new card.  To activate it, you have a few convenient options: *   You can ca...
+  AI-Only Response (first 120 chars): Congratulations on your new card!  The quickest way to activate it is usually by calling the phone number on the sticker...
+  RAG ROUGE-L: 0.5968
+  AI-Only ROUGE-L: 0.1731
 
 Question 2: I need to change my PIN number what should I do
-  RAG Response (first 120 chars): Hi there! To change your PIN, you have a couple of convenient options:  You can visit any of our ATMs, select 'PIN Chang...
-  AI-Only Response (first 120 chars): Hi there! You can usually change your PIN through your bank's mobile app or online banking portal, at most ATMs, or by c...
-  RAG ROUGE-L: 0.6609
-  AI-Only ROUGE-L: 0.2195
+  RAG Response (first 120 chars): Hello! I understand you'd like to change your PIN.  You have a couple of convenient options to do this:  1.  **Using an ...
+  AI-Only Response (first 120 chars): No problem! To change your PIN, you can usually do one of a few things:  *   **Visit an ATM:** Many banks allow you to c...
+  RAG ROUGE-L: 0.4487
+  AI-Only ROUGE-L: 0.2362
 
 Question 3: my card was stolen last night what do I do now
-  RAG Response (first 120 chars): Oh no, I'm so sorry to hear your card was stolen last night. That's definitely concerning, but we can help you with this...
-  AI-Only Response (first 120 chars): Oh no, I'm so sorry to hear your card was stolen! The most important thing is to report it right away to your bank so th...
-  RAG ROUGE-L: 0.5286
-  AI-Only ROUGE-L: 0.1654
+  RAG Response (first 120 chars): Oh no, I'm sorry to hear your card was stolen last night. We can definitely help you with that right away.  To protect y...
+  AI-Only Response (first 120 chars): Oh no, I'm so sorry to hear your card was stolen! That's definitely stressful.  The most important thing to do right awa...
+  RAG ROUGE-L: 0.7031
+  AI-Only ROUGE-L: 0.1961
 
 Question 4: how can I check how much money I have in my account
-  RAG Response (first 120 chars): Hi there!  You can easily check how much money you have in your account through a few convenient ways. You can use the m...
-  AI-Only Response (first 120 chars): You have a few easy ways to check your account balance! You can usually:  *   **Log in to your bank's mobile app or onli...
-  RAG ROUGE-L: 0.6545
-  AI-Only ROUGE-L: 0.2642
+  RAG Response (first 120 chars): Hi [Customer Name],  You have a few easy ways to check how much money you have in your account!  You can quickly see you...
+  AI-Only Response (first 120 chars): The quickest ways to check your account balance are usually through your bank's mobile app or by logging into your onlin...
+  RAG ROUGE-L: 0.5197
+  AI-Only ROUGE-L: 0.4051
 
 Question 5: I want to send money to my friend at another bank
-  RAG Response (first 120 chars): Certainly! Sending money to your friend at another bank is straightforward.  You can initiate the transfer by logging in...
-  AI-Only Response (first 120 chars): No problem, you can definitely send money to your friend at another bank!  The easiest way for many people is often thro...
-  RAG ROUGE-L: 0.6667
-  AI-Only ROUGE-L: 0.2034
+  RAG Response (first 120 chars): Certainly! To send money to your friend at another bank, you can log into your online banking or mobile app and select '...
+  AI-Only Response (first 120 chars): No problem, you have a few easy options for that!  The quickest way is usually through **Zelle**, if both your bank and ...
+  RAG ROUGE-L: 0.7536
+  AI-Only ROUGE-L: 0.2097
 
 Question 6: why was my card payment declined at the shop today
-  RAG Response (first 120 chars): Hi there! I'm sorry to hear your card payment was declined at the shop today.  Based on our bank policy, here are a few ...
-  AI-Only Response (first 120 chars): Oh no, that's frustrating! Card payments can be declined for a few common reasons. It could be something like insufficie...
-  RAG ROUGE-L: 0.2941
-  AI-Only ROUGE-L: 0.224
+  RAG Response (first 120 chars): Hi there, [Customer Name]!  I understand you're wondering why your card payment was declined at the shop today. Based on...
+  AI-Only Response (first 120 chars): Oh no, that's really frustrating! Card payments can be declined for a few common reasons. It could be something like ins...
+  RAG ROUGE-L: 0.2825
+  AI-Only ROUGE-L: 0.2569
 
 
 FINAL RESULTS AND COMPARISION
@@ -182,7 +182,7 @@ Part A: Intent Classfication Results
   Random Forest
     Accuracy: 56.49%
     F1 Score: 51.79%
-    Train Time: 0.56s
+    Train Time: 0.75s
 
   Naive Bayes
     Accuracy: 57.14%
@@ -192,7 +192,7 @@ Part A: Intent Classfication Results
   LSTM Network
     Accuracy: 1.3%
     F1 Score: 0.03%
-    Train Time: 0.52s
+    Train Time: 0.4s
 
   GRU Network
     Accuracy: 1.3%
@@ -202,13 +202,13 @@ Part A: Intent Classfication Results
 Part B: Response Generation Results
 
   AI Only (Gemini without context):
-    Avg ROUGE-L: 0.2156
-    Avg BLEU: 0.0289
-    Exact Match: 0/6
+    Avg ROUGE-L: 0.2462
+    Avg BLEU: 0.0497
+    Exact Match: 2/6
 
   Hybrid (LSTM + RAG with context):
-    Avg ROUGE-L: 0.5686
-    Avg BLEU: 0.208
+    Avg ROUGE-L: 0.5507
+    Avg BLEU: 0.2315
     Exact Match: 6/6
 
 Part C: Overall Comparision and Conclusion
@@ -221,11 +221,11 @@ Part C: Overall Comparision and Conclusion
    neural intent routing which integretes with the RAG pipeline.
 
 2. Response Generation (Hybrid RAG vs AI Only):
-   Hybrid (RAG) ROUGE-L: 0.5686
-   AI Only ROUGE-L:      0.2156
-   Improvement: +163.72%
+   Hybrid (RAG) ROUGE-L: 0.5507
+   AI Only ROUGE-L:      0.2462
+   Improvement: +123.72%
    Hybrid Exact Match: 6/6
-   AI Only Exact Match: 0/6
+   AI Only Exact Match: 2/6
    Conclusion: RAG with retreval produces far more accurate responses
 
 3. Final System Ranking (best to worst for complete chatbot):
@@ -244,8 +244,8 @@ CONCLUSION:
 The hybrid approach combining ML/DL intent classfication with RAG
 generation outperforms both AI-only and standalone classfication systems.
 RAG reduces hallucinations by grounding responses in retreved FAQ context,
-improving ROUGE-L by 163.72% over AI-only.
-The hybrid system achieves 6/6 exact matches vs 0/6 for AI-only.
+improving ROUGE-L by 123.72% over AI-only.
+The hybrid system achieves 6/6 exact matches vs 2/6 for AI-only.
 
 This proves the thesis argument:
   Hybrid (Classfier + RAG) > AI Only > ML/DL alone
@@ -261,13 +261,13 @@ Running 3 demo queries through the hybrid system...
 
 User: How much can I withdraw from the ATM per day
   [Intent classified: 6, confidence: 0.015]
-  Bot: Based on the bank policy, the standard daily ATM withdrawal limit is 500 pounds.  If you are a Premium account holder, your default daily limit is 1000 pounds.  You can check your specific limit or request a temporary or permanent limit increase through the mobile app by going to Card Controls and then ATM Limits.
+  Bot: Hello!  Based on our bank policy, the standard daily ATM withdrawal limit is 500 pounds. However, if you are a Premium account holder, your default daily limit is 1000 pounds.  You can also request a temporary or permanent limit increase through the mobile app under Card Controls, then ATM Limits.
 
 User: I want to set up a standing order for my rent
   [Intent classified: 6, confidence: 0.015]
-  Bot: Hi there!  Setting up a standing order for your rent is straightforward. You can easily do this through your online banking. Just log in, go to 'Payments,' and then select 'Standing Orders.' From there, you'll need to enter the recipient's details (your landlord's details), the amount of your rent, and how often you'd like the payment to be made (most likely monthly for rent).  Remember, you can always modify or cancel your standing order at any time directly through the app if needed.
+  Bot: Certainly, I can help you with setting up a standing order for your rent.  To do this, you'll need to use your online banking. Once you're logged in, go to 'Payments' and then select 'Standing Orders'. You will then be prompted to enter the recipient details for your landlord, the amount of your rent, and the frequency of the payments.  Just so you know, standing orders can be set up for weekly, fortnightly, monthly, or yearly payments, so you can choose the option that best suits your rent schedule. You also have the flexibility to modify or cancel this standing order at any time through our app.
 
 User: How do I get a refund for something I bought
   [Intent classified: 6, confidence: 0.015]
-  Bot: Hi there!  Regarding your refund, typically, refunds from merchants take about 3 to 5 business days to appear in your account.  If you haven't received your refund within 10 business days, your first step should be to contact the merchant directly. If the merchant is unresponsive after that, you can then raise a dispute through our mobile app or by calling us at 1-800-555-0130.
+  Bot: Hello there!  Regarding a refund for something you've purchased, here's how the process typically works according to our bank policy:  *   Refunds from merchants usually take about 3 to 5 business days to appear in your account. *   If you haven't received your refund within 10 business days, your first step should be to contact the merchant directly. *   If the merchant is unresponsive after you've contacted them, you can then raise a dispute through our mobile app or by calling us at 1-800-555-0130.  Hope this helps you understand the process!
 
